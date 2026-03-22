@@ -1,0 +1,129 @@
+// db.js — simple JSON file-based database
+const fs   = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+// Railway's filesystem is ephemeral — /tmp is writable
+// For a persistent DB on Railway, you'd add a Volume in the dashboard
+const DB_FILE = process.env.RAILWAY_ENVIRONMENT
+  ? '/tmp/priv-data.json'
+  : path.join(__dirname, 'data.json');
+
+function load() {
+  try {
+    if (fs.existsSync(DB_FILE)) return JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
+  } catch {}
+  return { users: {}, requests: {}, conversations: {}, accepted: {} };
+}
+
+function save(db) {
+  fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2));
+}
+
+// ── Users ─────────────────────────────────────────────────────────
+function registerUser(username) {
+  const db = load();
+  if (!db.users[username]) {
+    db.users[username] = { username, friends: [], createdAt: Date.now() };
+    save(db);
+  }
+  return db.users[username];
+}
+
+function userExists(username) {
+  return !!load().users[username];
+}
+
+function getUser(username) {
+  return load().users[username] || null;
+}
+
+function addFriend(username, friendName) {
+  const db = load();
+  const u = db.users[username];
+  if (!u) return false;
+  if (!u.friends.includes(friendName)) {
+    u.friends.push(friendName);
+    save(db);
+  }
+  return true;
+}
+
+function getFriends(username) {
+  const u = load().users[username];
+  return u ? u.friends : [];
+}
+
+// ── Friend requests ───────────────────────────────────────────────
+function sendRequest(from, to) {
+  const db = load();
+  if (!db.requests[to]) db.requests[to] = [];
+  if (!db.requests[to].find(r => r.from === from)) {
+    db.requests[to].push({ from, ts: Date.now() });
+    save(db);
+    return true;
+  }
+  return false;
+}
+
+function getRequests(username) {
+  return load().requests[username] || [];
+}
+
+function removeRequest(to, from) {
+  const db = load();
+  if (!db.requests[to]) return;
+  db.requests[to] = db.requests[to].filter(r => r.from !== from);
+  save(db);
+}
+
+function hasRequest(to, from) {
+  const reqs = load().requests[to] || [];
+  return !!reqs.find(r => r.from === from);
+}
+
+// ── Accepted notifications ────────────────────────────────────────
+function pushAccepted(notifyUser, acceptedBy) {
+  const db = load();
+  if (!db.accepted[notifyUser]) db.accepted[notifyUser] = [];
+  if (!db.accepted[notifyUser].includes(acceptedBy)) {
+    db.accepted[notifyUser].push(acceptedBy);
+    save(db);
+  }
+}
+
+function popAccepted(username) {
+  const db = load();
+  const list = db.accepted[username] || [];
+  if (list.length) { db.accepted[username] = []; save(db); }
+  return list;
+}
+
+// ── Messages ──────────────────────────────────────────────────────
+function convoKey(a, b) { return [a, b].sort().join('::'); }
+
+function getMessages(userA, userB) {
+  const db = load();
+  return db.conversations[convoKey(userA, userB)] || [];
+}
+
+function addMessage(from, to, text) {
+  const db = load();
+  const key = convoKey(from, to);
+  if (!db.conversations[key]) db.conversations[key] = [];
+  const msg = { id: crypto.randomUUID(), from, text, ts: Date.now() };
+  db.conversations[key].push(msg);
+  save(db);
+  return msg;
+}
+
+function getMessagesAfter(userA, userB, afterTs) {
+  return getMessages(userA, userB).filter(m => m.ts > afterTs);
+}
+
+module.exports = {
+  registerUser, userExists, getUser, addFriend, getFriends,
+  sendRequest, getRequests, removeRequest, hasRequest,
+  pushAccepted, popAccepted,
+  getMessages, addMessage, getMessagesAfter
+};

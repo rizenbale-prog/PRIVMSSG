@@ -1,0 +1,65 @@
+# priv. — Private Messaging
+
+Real-time private messaging. No accounts, no email, no phone number.  
+Just pick a username and go.
+
+---
+
+## Deploy to Railway (free, ~5 minutes)
+
+### Step 1 — Get the code on GitHub
+
+1. Go to **github.com** and sign up for a free account (if you don't have one)
+2. Click the **+** button (top right) → **New repository**
+3. Name it `priv-messaging`, leave it Public, click **Create repository**
+4. On the next page click **"uploading an existing file"**
+5. Upload ALL the files from this folder:
+   - `server.js`
+   - `db.js`
+   - `ws-server.js`
+   - `package.json`
+   - `railway.json`
+   - and the whole `public/` folder (upload `public/index.html`)
+6. Click **Commit changes**
+
+### Step 2 — Deploy on Railway
+
+1. Go to **railway.app** and click **"Start a New Project"**
+2. Choose **"Deploy from GitHub repo"**
+3. Sign in with your GitHub account
+4. Select your `priv-messaging` repo
+5. Railway will detect it automatically and deploy it
+6. Click on your deployment → **Settings** → copy the **Public URL**
+   (looks like `https://priv-messaging-production-xxxx.up.railway.app`)
+
+That's it! Share that URL with anyone — no sign-up needed.
+
+---
+
+## How it works
+
+- Pick any username (no email, no password)
+- Search for a friend by their username and send a request
+- They see a 🔔 notification, accept, and you can chat
+- Messages are stored on the server in real time
+- WebSockets push messages instantly
+
+## Files
+
+```
+priv-messaging/
+├── server.js         ← HTTP + WebSocket server
+├── db.js             ← JSON file database  
+├── ws-server.js      ← WebSocket implementation (no npm needed)
+├── package.json      ← Project config
+├── railway.json      ← Railway deploy config
+└── public/
+    └── index.html    ← The full app UI
+```
+
+## Running locally (optional)
+
+```
+node server.js
+```
+Then open http://localhost:3000
